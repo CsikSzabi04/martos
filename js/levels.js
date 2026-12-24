@@ -26,8 +26,9 @@ function builder() {
     check(dx = 2) { b.g(8); return b.e('check', dx); },
     boss(k) {
       b.g(30);
-      b.p(20, 4, 'XXXXX');
-      const e = makeEnt('boss', (s + 21.6) * TS, 8 * TS, { k, ax: (s + 1) * TS, gy: 12 * TS }); e.x0 = e.x; e.y0 = e.y;
+      if (k < 4) b.p(20, 4, 'XXXXX'); else b.e('plat', 4, { up: 3.6, w: 3 }).e('plat', 13, { up: 3.6, w: 3, rx: 1.5, sp: 70 });
+      const e = makeEnt('boss', (s + 21.6) * TS, 8 * TS, { k, ax: (s + 1) * TS, gy: 12 * TS }); if (k === 4) { e.w = 176; e.h = 118; e.x = (s + 1) * TS + 760; e.y = 12 * TS - e.h; }
+      e.x0 = e.x; e.y0 = e.y;
       ents.push(e); return b;
     },
     end(o = {}) { b.g(17 + Math.max(0, (o.runs || 0) * (o.far || 7 * TS) / TS - 5)); return b.e('goal', 8, o); },
@@ -216,5 +217,7 @@ lv('Hazafelé a kocsmából', 'gyar', b => {
   b.beer(16).e('plat', 1, { w: 2, drop: 1 }).e('plat', 5, { w: 2, ry: 1.3, up: 1 }).e('plat', 9, { w: 2, rx: 1.2, up: 1 }).e('plat', 13, { w: 2, drop: 1 }).e('bottle', 4, { ph: 20 }).e('bottle', 8, { ph: 70 }).e('bottle', 12);
   b.g(20).e('bora', 5, { trig: -4, v: 6 }).e('audi', 20, { trig: 14 }).e('mos', 10).e('bike', 16).p(9, 4, 'b?b');
   b.G(2).g(6).e('pop', 2).e('pop', 4);
+  b.check(1); b.sign(6, 'Itt valaki\nfát hasogat…');
+  b.boss(4);
   b.end({ runs: 3, far: 200 });
 });

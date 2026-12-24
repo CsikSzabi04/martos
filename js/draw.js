@@ -4,7 +4,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prot
   r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
 };
 const IMG = {};
-for (const n of ['fej', 'bora', 'audi', 'boss1', 'boss2', 'boss3']) { const i = new Image(); i.onload = () => IMG[n] = i; i.src = `assets/${n}.png`; }
+for (const n of ['fej', 'bora', 'audi', 'traktor', 'boss1', 'boss2', 'boss3', 'boss4']) { const i = new Image(); i.onload = () => IMG[n] = i; i.src = `assets/${n}.png`; }
 
 const THEMES = {
   falu: { sky: ['#7b7bea', '#a9b4ff'], top: '#5fae3a', body: '#9b6b3d', dot: '#83562d', far: '#6f9a63', items: ['haz', 'templom', 'haz', 'gemes'] },
@@ -196,11 +196,41 @@ function drawFood(k, x, y) {
   if (k === 'hagyma') { O('#b8662e', x, y + 2, 13); P('#b8662e', x - 6, y - 8, x, y - 20, x + 6, y - 8); LN('#8a4519', 1.5, x, y - 14, x - 5, y + 12); LN('#8a4519', 1.5, x, y - 14, x + 5, y + 12); }
   if (k === 'paprika') { g.fillStyle = '#d8271f'; g.beginPath(); g.moveTo(x - 10, y - 10); g.quadraticCurveTo(x + 18, y - 14, x + 6, y + 16); g.quadraticCurveTo(x - 10, y + 8, x - 10, y - 10); g.fill(); LN('#2f8a3a', 4, x - 4, y - 11, x - 8, y - 18); }
   if (k === 'hus') { RR('#b4433c', x - 15, y - 10, 30, 22, 9); RR('#e9a79b', x - 9, y - 5, 12, 10, 5); O('#fff', x + 9, y + 2, 4); }
+  if (k === 'sor') { RR('#2f6b2a', x - 8, y - 9, 16, 25, 4); R('#2f6b2a', x - 3.5, y - 20, 7, 12); R('#ffd23f', x - 4.5, y - 22, 9, 4); R('#fff', x - 8, y - 3, 16, 12); T('SÖR', x, y + 3.5, '#a02', 7.5); }
   if (k === 'krumpli') { g.fillStyle = '#c99a4f'; g.beginPath(); g.ellipse(x, y, 16, 12, .3, 0, 7); g.fill(); O('#8f6a2c', x - 5, y - 2, 2); O('#8f6a2c', x + 6, y + 3, 2); }
 }
 /* Bossfejek: h = magasság a játékban, cx/cy = az áll helye a képen (0–1), ez kerül a nyakra */
-const HEADS = { 1: { h: 72, cx: .525, cy: 1 }, 2: { h: 74, cx: .39, cy: 1 }, 3: { h: 94, cx: .39, cy: .75 } };
+const HEADS = { 1: { h: 72, cx: .525, cy: 1 }, 2: { h: 74, cx: .39, cy: 1 }, 3: { h: 94, cx: .39, cy: .75 }, 4: { h: 58, cx: .5, cy: 1 } };
+/* Szabolcs és az MTZ-50 (assets/traktor.png, balra néz); a fülkében a feje: assets/boss4.png, ha van */
+function drawTractor(b, t) {
+  const im = IMG.traktor, w = 200, h = w * .887, idle = b.a === 1 ? (b.st === 1 ? 2.2 : .7) : 0;
+  g.save(); g.translate(b.x - 12 + (b.ouch > 0 ? Math.sin(t) * 4 : 0), b.y + b.h - h + 2 + Math.sin(t * 1.3) * idle);
+  const hx = 126, hy = 84, H = HEADS[4], face = IMG.boss4;
+  if (im) {
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+    for (const [x, y, rx, ry] of [[.833, .725, .104, .143], [.278, .848, .066, .09]]) { // felnik
+      g.save(); g.translate(x * w, y * h); g.scale(rx * w, ry * h); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.clip();
+      g.rotate(b.x / 30); g.scale(1 / rx / w, 1 / ry / h); g.translate(-x * w, -y * h); g.drawImage(im, 0, 0, w, h); g.restore();
+    }
+  } else { R('#c81e1e', 16, 84, 130, 50); R('#a01515', 90, 40, 76, 60); O('#222', 56, 150, 25); O('#222', 164, 136, 40); }
+  g.translate(hx, hy); g.rotate(Math.sin(t / 11) * .07);
+  if (face) { const iw = H.h * face.width / face.height; g.drawImage(face, -iw * H.cx, -H.h * H.cy, iw, H.h); }
+  else {
+    O('#d9a27a', 0, -21, 18); O('#d9a27a', 17, -20, 4);
+    g.fillStyle = '#2f5d34'; g.beginPath(); g.arc(0, -25, 19, Math.PI, 0); g.fill(); RR('#264b2a', -30, -28, 30, 6, 3); T('MTZ', 1, -33, '#fff', 9);
+    O('#222', -10, -19, 2.4); O('#222', 1, -19, 2.4); LN('#4a3a2c', 3, -15, -25, -6, -22); LN('#4a3a2c', 3, 5, -25, -3, -22);
+    RR('#5a4636', -14, -13, 19, 6, 3); if (b.sayN > 0 && t % 20 < 11) O('#6b1a1a', -4, -5, 3.2);
+  }
+  g.restore();
+  T('MTZ-50', b.x + 40, b.y + b.h - 62, '#fff', 11, 'center', '#701010');
+}
+function drawLog(x, y, a) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  P('#a8713c', -21, -8, 17, -8, 21, 8, -21, 8); P('#e3b878', -21, -8, 17, -8, 19, 0, -21, -1); LN('#c08f50', 1.5, -16, -4, 12, -5); LN('#7a4d25', 1.5, -18, 4, 16, 4);
+  P('#f0cf98', -21, -8, -15, 0, -21, 8); g.restore();
+}
 function drawBoss(b, t) {
+  if (b.k === 4) return drawTractor(b, t);
   const x = b.x + 30, y = b.y + 90, skin = '#dfae8a', [top, low] = [0, ['#f4efec', '#5b79b5'], ['#efe6d6', '#8d7a66'], ['#7387b0', '#3a4260']][b.k];
   g.save(); if (b.ouch > 0) g.translate(Math.sin(t) * 4, 0);
   LN(low, 9, x - 8, y - 26, x - 9, y - 4); LN(low, 9, x + 8, y - 26, x + 9, y - 4); RR('#2b2b35', x - 17, y - 6, 14, 6, 3); RR('#2b2b35', x + 3, y - 6, 14, 6, 3);
@@ -228,7 +258,7 @@ function drawBoss(b, t) {
 function drawSpoon(x, y, a) { g.save(); g.translate(x, y); g.rotate(a); LN('#b07a3e', 6, -4, 0, 26, 0); g.fillStyle = '#c48d4c'; g.beginPath(); g.ellipse(-13, 0, 13, 9, 0, 0, 7); g.fill(); g.fillStyle = '#94642f'; g.beginPath(); g.ellipse(-13, 0, 8, 5, 0, 0, 7); g.fill(); g.restore(); }
 function bubble(s, x, y) {
   g.font = '700 20px "Trebuchet MS","Segoe UI",sans-serif'; const w = g.measureText(s).width + 30;
-  x = Math.min(x, VW - w / 2 - 12); RR('#111', x - w / 2 - 3, y - 23, w + 6, 46, 14); RR('#fff', x - w / 2, y - 20, w, 40, 12); P('#fff', x + 10, y + 18, x + 34, y + 18, x + 30, y + 36); T(s, x, y + 1, '#b3122d', 20);
+  x = Math.max(w / 2 + 12, Math.min(x, VW - w / 2 - 12)); RR('#111', x - w / 2 - 3, y - 23, w + 6, 46, 14); RR('#fff', x - w / 2, y - 20, w, 40, 12); P('#fff', x + 10, y + 18, x + 34, y + 18, x + 30, y + 36); T(s, x, y + 1, '#b3122d', 20);
 }
 function drawEnt(W, e, t) {
   if (e.x + e.w < W.cam - 260 || e.x > W.cam + VW + 60) return;
@@ -251,6 +281,7 @@ function drawEnt(W, e, t) {
     case 'pista': RR('#c81e14', x, y + 5, 24, 25, 4); R('#eee', x + 1, y, 22, 7); T('EP', cx, y + 19, '#ffe14d', 13); return;
     case 'num': T(e.txt, cx, y + 15, e.sym ? '#ff6b5e' : '#fff', 32, 'center', '#1c2b22'); return;
     case 'spoon': return drawSpoon(cx, y + 8, t * .35);
+    case 'fa': return drawLog(cx, y + 9, t * .22 + x / 60);
     case 'food': if (by < 12 * TS - 2) { P('#e23e57', cx - 26, y - 20, cx, y - 46, cx + 26, y - 20); LN('#fff', 1.5, cx - 25, y - 20, cx, y, cx + 25, y - 20); } O('#ffffff66', cx, y + 16, 21 + Math.sin(t / 6) * 3); return drawFood(e.kind, cx, y + 16);
     case 'boss': return drawBoss(e, t);
   }

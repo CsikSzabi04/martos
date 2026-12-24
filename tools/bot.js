@@ -9,7 +9,7 @@ function score(W) {
   const b = W.ents.find(e => e.t === 'boss');
   let s = W.p.x + (W.p.sh ? 60 : 0) + (W.win ? 1e6 : 0);
   if (b && b.a === 1) {
-    s = b.ax + 300 + ({ 1: 3, 2: 6, 3: 4 }[b.k] - b.hp) * 3000;
+    s = b.ax + 300 + ({ 1: 3, 2: 6, 3: 4, 4: 8 }[b.k] - b.hp) * 3000;
     const g = W.ents.filter(e => e.ok || e.t === 'food' || e.t === 'spider');
     if (g.length) s -= Math.min(...g.map(e => Math.abs(e.x - W.p.x) + Math.abs(e.y - W.p.y) * .3)); else s -= Math.abs(W.p.x - b.ax - 250);
   } else if (b && b.a === 2) s += 30000;
@@ -38,14 +38,14 @@ function solve(li, cp, BW = 140, F = 8) {
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 if (isMainThread) {
   const only = +process.argv[2] || 0, jobs = [], out = [], t0 = Date.now();
-  LEVELS.forEach((_, i) => { if (!only || only === i + 1) jobs.push([i, 0], [i, 1]); });
+  LEVELS.forEach((_, i) => { if (!only || only === i + 1) for (let cp = 0; cp <= LEVELS[i].make().ents.filter(e => e.t === 'check').length; cp++) jobs.push([i, cp]); });
   const total = jobs.length, n = Math.min(total, Math.max(1, require('os').cpus().length - 2));
   for (let k = 0; k < n; k++) {
     const w = new Worker(__filename), next = () => (jobs.length ? w.postMessage(jobs.shift()) : w.terminate());
     w.on('message', m => {
       out.push(m); next();
       if (out.length === total) {
-        out.sort((a, b) => a.i - b.i || a.cp - b.cp).forEach(o => console.log(`${o.i + 1}. ${LEVELS[o.i].name}${o.cp ? ' (lángosostól)' : ''}: ${o.r.ok ? `OK, ${o.r.sec} mp, ${o.r.len} csempe` : `NEM MEGY: ${o.r.why}, ${o.r.col}. oszlop`} [${o.ms} ms]`));
+        out.sort((a, b) => a.i - b.i || a.cp - b.cp).forEach(o => console.log(`${o.i + 1}. ${LEVELS[o.i].name}${o.cp ? ` (${o.cp}. lángosostól)` : ''}: ${o.r.ok ? `OK, ${o.r.sec} mp, ${o.r.len} csempe` : `NEM MEGY: ${o.r.why}, ${o.r.col}. oszlop`} [${o.ms} ms]`));
         console.log(`Kész ${((Date.now() - t0) / 1000).toFixed(0)} mp alatt.`);
         process.exitCode = out.every(o => o.r.ok) ? 0 : 1;
       }

@@ -1,6 +1,6 @@
 # Gyuri RageGame – Magyar Kiadás
 
-Böngészős 2D rage-platformer, 10 pályával és 3 főbossal. Sima HTML + JavaScript, nincs build és nincs függőség.
+Böngészős 2D rage-platformer, 10 pályával és 4 főbossal. Sima HTML + JavaScript, nincs build és nincs függőség.
 
 ## Indítás és publikálás
 - **Helyben:** nyisd meg az `index.html`-t.
@@ -11,7 +11,7 @@ Böngészős 2D rage-platformer, 10 pályával és 3 főbossal. Sima HTML + Java
 
 **iPad, telefon:** a játék felismeri, ha nincs billentyűzet, és kiteszi a mozgás-, ugrás- és újra gombokat. Ha billentyűt nyomsz, eltűnnek, érintésre visszajönnek. Safariban a *Megosztás → Főképernyőhöz adás* után teljes képernyőn fut.
 
-Teszteléshez a `?mind=1` a cím végén minden pályát kinyit.
+Teszteléshez a `?mind=1` a cím végén minden pályát kinyit, a `?boss=4` (1–4) pedig a Start gombbal a boss előtti lángososhoz visz.
 
 ## Mit hol cserélj
 | Mi | Hol |
@@ -21,6 +21,7 @@ Teszteléshez a `?mind=1` a cím végén minden pályát kinyit.
 | Gerzsó Audija | `assets/audi.png` (balra nézzen); új képnél a kerekek és a rendszám helye: `js/draw.js`, `CARS` |
 | Bossok feje | `assets/boss1.png` (matek), `boss2.png` (pókok), `boss3.png` (fakanál); új képnél a méret és az áll helye: `js/draw.js`, `HEADS` |
 | Főképernyő-ikon | `assets/ikon.png` |
+| Végső boss | `assets/traktor.png` (balra nézzen), a vezető feje: `assets/boss4.png`, ha van; beszólások: `js/engine.js`, `SAY` |
 | Halálhang | `assets/halal.mp3` |
 | Halálszövegek | `js/main.js`, `MSG` |
 | Boss mondatok, életerő | `js/engine.js`, `BOSS` |

@@ -13,6 +13,8 @@ const MSG = { // [felirat, alcímek]
   rekesz: [['Agyoncsapott egy rekesz sör'], ['Szép halál.', 'Pedig ezt akartad, nem?']],
   olasz: [['Ez az OLASZ zászló volt'], ['Függőleges csíkok, Gyuri. FÜGGŐLEGES.']],
   matek: [['A matek győzött'], ['Pedig ez alsó tagozatos anyag.']],
+  fa: [['Szabolcs megölt'], ['Fejbe dobott egy hasított fával. Legalább száraz volt.', 'Nyesze. Megmondta előre.', 'Ezzel már be lehet gyújtani.']],
+  traktor: [['Szabolcs megölt'], ['MTZ-50. Ötven lóerő, nulla bocsánat.', 'Átment rajtad. Észre sem vette.', 'Bicikli? Audi? A traktor erősebb.']],
   fakanal: [['Eltalált a fakanál'], ['Főzz magadra!', 'Zseniális pontosság, 30 év gyakorlat.']],
 };
 const TOAST = {
@@ -22,7 +24,7 @@ const TOAST = {
 let save = { max: 0, deaths: 0, snd: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('gyuri-rage') || '{}')); } catch { /* privát mód */ }
 const store = () => { try { localStorage.setItem('gyuri-rage', JSON.stringify(save)); } catch { /* privát mód */ } };
-const ALL = new URLSearchParams(location.search).has('mind');
+const QS = new URLSearchParams(location.search), ALL = QS.has('mind'), BOSSTEST = [0, 3, 6, 9, 10][QS.get('boss')] || 0; // ?boss=4: a Start egyből a boss előtti lángososhoz visz
 
 let W = newWorld(0), mode = 'menu', li = 0, lives = 2, lvDeaths = 0, time = 0, fx = [], toast = null, shake = 0, deadT = 0, deadY = 0, talk = 0, tick = 0;
 const key = { l: 0, r: 0, j: 0 };
@@ -84,6 +86,7 @@ const SFX = {
   check: () => [523, 659, 784].forEach((f, i) => tone(f, .16, 'square', f, .05, ac ? ac.currentTime + i * .1 : 0)), shield: () => tone(300, .3, 'triangle', 100, .1),
   throw: () => tone(500, .08, 'triangle', 250, .05), good: () => tone(660, .25, 'square', 1320, .05), food: () => tone(660, .25, 'square', 1320, .05), flagrun: () => tone(400, .4, 'square', 1500, .04), spider: () => tone(200, .2, 'sawtooth', 320, .04),
   win: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'square', f, .05, ac ? ac.currentTime + i * .12 : 0)),
+  rev: () => { tone(42, 1.1, 'sawtooth', 120, .1); tone(63, 1.1, 'square', 170, .04); }, wood: () => tone(210, .07, 'square', 90, .05), bossStart: () => tone(110, .5, 'sawtooth', 55, .07),
   bossWin: () => [392, 523, 659, 784].forEach((f, i) => tone(f, .2, 'square', f, .06, ac ? ac.currentTime + i * .12 : 0)),
 };
 
@@ -91,11 +94,11 @@ const SFX = {
 function show(id) { for (const s of ['menu', 'dead', 'win']) $(s).hidden = s !== id; $('touch').classList.toggle('show', !id); $('bMenu').hidden = id === 'menu'; $('bRe').hidden = !!id; if (id) dropFingers(); labels(); }
 /* Folytatás: a teljes állás (W sima adat) elmentődik menübe lépéskor és az oldal elhagyásakor is */
 let sess = null, hold = 0; // hold: ennyi képkockáig áll még a játék folytatáskor
-try { sess = JSON.parse(localStorage.getItem('gyuri-folytatas') || 'null'); if (sess && (sess.v !== 1 || !LEVELS[sess.li])) sess = null; } catch { sess = null; }
+try { sess = JSON.parse(localStorage.getItem('gyuri-folytatas') || 'null'); if (sess && sess.v === 1) { delete sess.W; sess.cp = 0; sess.v = 2; } if (sess && (sess.v !== 2 || !LEVELS[sess.li])) sess = null; } catch { sess = null; }
 function saveSess() {
-  const s = { v: 1, li, lives, lvDeaths, time };
+  const s = { v: 2, li, lives, lvDeaths, time };
   if (mode === 'play') s.W = W;
-  else if (mode === 'dead') s.cp = W.cp ? 1 : 0;
+  else if (mode === 'dead') s.cp = W.cp;
   else if (mode === 'win') { s.li++; s.lvDeaths = s.time = 0; }
   else return;
   const js = LEVELS[s.li] ? JSON.stringify(s) : 'null';
@@ -110,13 +113,14 @@ function resume() {
   fx = []; toast = null; talk = 0; hold = 90; mode = 'play'; mus = 1; show(null);
   if (document.activeElement) document.activeElement.blur();
 }
+const W0 = n => LEVELS[n].make().ents.filter(e => e.t === 'check').length; // az utolsó lángosos sorszáma
 function start(n, cp) {
   initAudio(); stopCry(); hold = 0; li = n; if (!cp) { lvDeaths = cp === 0 ? lvDeaths : 0; }
-  W = newWorld(n, cp ? 1 : 0, 1 + Math.floor(Math.random() * 1e9)); if (!cp) time = 0;
+  W = newWorld(n, cp || 0, 1 + Math.floor(Math.random() * 1e9)); if (!cp) time = 0;
   fx = []; toast = cp === undefined ? { s: `${n + 1}. pálya: ${LEVELS[n].name}`, n: 150 } : null; talk = 0; mode = 'play'; mus = 1; show(null);
   if (document.activeElement) document.activeElement.blur();
 }
-const restart = () => start(li, W.cp ? 1 : 0);
+const restart = () => start(li, W.cp);
 function menu() {
   saveSess(); stopCry(); mus = 0; mode = 'menu'; show('menu');
   $('lv').replaceChildren(...LEVELS.map((L, i) => {
@@ -139,7 +143,7 @@ function onWin() {
   mode = 'win'; mus = 0; const last = li === LEVELS.length - 1;
   save.max = Math.max(save.max, Math.min(li + 1, LEVELS.length - 1)); store();
   $('wMsg').textContent = last ? 'HAZAÉRTÉL!' : pick(['Ezt meg hogy?', 'Megcsináltad!', 'Na végre!', 'Véletlen volt.']);
-  $('wSub').textContent = last ? `Összes halál: ${save.deaths}.\nA család büszke rád. A vacsorát viszont már megették.` : `${LEVELS[li].name} kész: ${(time / 60).toFixed(1)} mp, ${lvDeaths} halál, ${W.coins * 20} Ft.\n${pick(['A következő könnyebb. (Nem.)', 'Gerzsó már melegíti a motort.', 'Petya tankol. Aztán jön.', 'Ennyi pénzből egy fél lángos kijön.'])}`;
+  $('wSub').textContent = last ? `Összes halál: ${save.deaths}.\nMegittad a sógor sörét, és a család is büszke rád. A vacsorát viszont már megették.` : `${LEVELS[li].name} kész: ${(time / 60).toFixed(1)} mp, ${lvDeaths} halál, ${W.coins * 20} Ft.\n${pick(['A következő könnyebb. (Nem.)', 'Gerzsó már melegíti a motort.', 'Petya tankol. Aztán jön.', 'Ennyi pénzből egy fél lángos kijön.'])}`;
   show('win');
 }
 const next = () => (li === LEVELS.length - 1 ? menu() : start(li + 1));
@@ -195,7 +199,7 @@ for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveSess(); dropFingers(); stopCry(); if (mode === 'play') hold = 90; } });
 addEventListener('pagehide', saveSess);
 addEventListener('contextmenu', e => e.preventDefault());
-$('bStart').onclick = () => { lives = 2; start(sess || ALL ? 0 : save.max); };
+$('bStart').onclick = () => { lives = 2; if (BOSSTEST) return start(BOSSTEST - 1, W0(BOSSTEST - 1)); start(sess || ALL ? 0 : save.max); };
 $('bCont').onclick = resume;
 $('bAgain').onclick = $('bRe').onclick = restart; $('bNext').onclick = next; $('bMenu').onclick = menu;
 $('bSnd').onclick = e => { initAudio(); setSnd((save.snd + 1) % 3); e.currentTarget.blur(); };
@@ -212,6 +216,8 @@ function events() {
     if (n === 'honk') fx.push({ x, y, vx: 0, vy: -1.6, n: 40, txt: pick(['DUDAA!', 'A TETŐM!!', 'Hé! Most políroztam!']), c: '#fff' });
     if (n === 'crash') { burst(x, y, 14, ['#eee', '#8fc7e8', '#888', '#c62a1f']); shake = 8; }
     if (n === 'thud') shake = 6;
+    if (n === 'rev') shake = 10;
+    if (n === 'wood') burst(x, y - 6, 5, ['#e3b878', '#a8713c'], 3);
     if (n === 'splash') burst(x, y, 12, ['#ffc72e', '#fff8e0']);
     if (n === 'fallTile') fx.push({ x: x + 18, y: y + 18, vx: 0, vy: 1, n: 60, c: THEMES[LEVELS[li].theme].body, s: 34, sq: 1 });
     if (n === 'bossHit') { shake = 6; burst(x + 30, y, 10, ['#ffd23f', '#fff']); }
@@ -228,6 +234,8 @@ function frame() {
   if (toast && --toast.n <= 0) toast = null;
   if (shake > 0) shake--;
   if (mode === 'play') for (const e of W.ents) if ((e.t === 'bora' || e.t === 'audi') && (e.a || !e.sky) && tick % 5 === 0) fx.push({ x: e.x + ((e.vx || e.go) > 0 ? 0 : e.w), y: e.y + e.h - 6, vx: -(e.vx || e.go) * .15, vy: -.7, n: 40, smoke: 1, s: 6 });
+  const mtz = mode === 'play' && W.ents.find(e => e.t === 'boss' && e.k === 4 && e.a);
+  if (mtz && tick % (mtz.st ? 2 : 7) === 0) fx.push({ x: mtz.x + 36, y: mtz.y - 24, vx: (Math.random() - .5) * .8, vy: -1.4, n: 40, smoke: 1, s: mtz.st ? 8 : 5 });
   fx = fx.filter(f => { f.x += f.vx; f.y += f.vy; if (!f.txt && !f.smoke) f.vy += .4; return --f.n > 0; });
 }
 function render() {
@@ -262,8 +270,9 @@ function render() {
       for (let i = 0; i < B.hp; i++) RR(i < b.hp ? '#e0312b' : '#0006', VW / 2 - B.hp * 17 + i * 34 + 2, 40, 30, 12, 4);
       T(B.tip, VW / 2, 70, '#ffe14d', 16, 'center', '#000');
       if (b.k === 1) { RR('#7a5230', VW / 2 - 116, 88, 232, 62, 6); RR('#1f4a38', VW / 2 - 110, 94, 220, 50, 3); T(`${b.q.s} = ?`, VW / 2, 120, '#fff', 30); }
-      if (b.age % 200 < 95) bubble(B.line, b.x - cam - 20, b.y - 78);
-    } else if (talk++ < 260) bubble(B.end, b.x - cam - 20, b.y - 78);
+      if (b.k === 4) { if (b.sayN > 0) bubble(b.say, b.x - cam + 90, b.y - 112); }
+      else if (b.age % 200 < 95) bubble(B.line, b.x - cam - 20, b.y - 78);
+    } else if (talk++ < 260) bubble(B.end, b.x - cam + (b.k === 4 ? 90 : -20), b.y - (b.k === 4 ? 112 : 78));
   }
   if (hold > 0 && mode === 'play') { T('Folytatjuk…', VW / 2, 200, '#fff', 26, 'center', '#000'); T(String(Math.ceil(hold / 30)), VW / 2, 250, '#ffe14d', 60, 'center', '#000'); }
   if (toast && mode === 'play') { g.globalAlpha = Math.min(1, toast.n / 25); T(toast.s, VW / 2, b && b.a === 1 ? 176 : 112, '#fff', 25, 'center', '#000'); g.globalAlpha = 1; }

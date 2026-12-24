@@ -6,7 +6,7 @@ const DIM = {
   bike: [44, 32], audi: [92, 42], bora: [100, 34], spider: [36, 24], mos: [40, 44], rekesz: [44, 34],
   pop: [36, 26], plat: [108, 16], bottle: [18, 44], goal: [10, 200], olasz: [10, 104], check: [80, 80],
   sign: [10, 60], rudi: [34, 16], palinka: [20, 32], pista: [24, 30], boss: [60, 90],
-  num: [34, 30], spoon: [50, 16], food: [32, 32],
+  fa: [42, 18], num: [34, 30], spoon: [50, 16], food: [32, 32],
 };
 const ENEMY = { bike: 1, audi: 1, bora: 1, spider: 1 };
 const FOODS = ['hagyma', 'paprika', 'hus', 'krumpli'];
@@ -24,7 +24,8 @@ function newWorld(li, cp, seed) {
     p: { x: 60, y: 11 * TS - 52, w: 28, h: 52, vx: 0, vy: 0, on: 0, face: 1, coy: 0, jb: 0, pj: 0, hj: 0, sh: 0, inv: 0, rev: 0, fast: 0, plat: -1 },
   };
   if (cp) {
-    const c = W.ents.find(e => e.t === 'check');
+    const all = W.ents.filter(e => e.t === 'check'), c = all[Math.min(cp, all.length) - 1];
+    all.slice(0, cp).forEach(e => { e.a = 1; });
     W.p.x = c.x + 26; W.p.y = c.y + c.h - W.p.h; c.a = 1; W.p.inv = 45;
     W.ents = W.ents.filter(e => !(e.x < c.x && (ENEMY[e.t] || e.t === 'mos' || e.t === 'rekesz')));
   }
@@ -226,7 +227,7 @@ function stepEnt(W, e, p, wasBottom) {
       }
       return;
     case 'check':
-      if (!e.a && pc > e.x) { e.a = 1; W.cp = 1; W.ev.push(['check', e.x, e.y]); }
+      if (!e.a && pc > e.x) { e.a = 1; W.cp = W.ents.filter(q => q.t === 'check' && q.x <= e.x).length; W.ev.push(['check', e.x, e.y]); }
       return;
     case 'olasz':
       if (Math.abs(pc - ec) < 20 && p.y + p.h > e.y + 6) die(W, 'olasz');
@@ -236,8 +237,8 @@ function stepEnt(W, e, p, wasBottom) {
       if (e.left > 0) { e.x += 9; e.left -= 9; if (e.left <= 0) e.left = 0; return; }
       if (Math.abs(pc - ec) < 20) { W.win = 1; W.ev.push(['win', e.x, e.y]); }
       return;
-    case 'num': case 'spoon': case 'food': return stepShot(W, e, p);
-    case 'boss': return stepBoss(W, e, p);
+    case 'num': case 'spoon': case 'food': case 'fa': return stepShot(W, e, p);
+    case 'boss': return stepBoss(W, e, p, wasBottom);
     default: return;
   }
   // ellenség–játékos ütközés
@@ -257,12 +258,19 @@ const BOSS = {
   1: { name: 'A MATEK-TAGADÓ', hp: 3, line: 'De nem akarok matekozni!', end: 'Jó, kész a lecke. Mehetek telózni?', tip: 'Kapd el a HELYES eredményt! A többi szám öl.' },
   2: { name: 'A MINDENT JOBBAN TUDÓ', hp: 6, line: 'Én jobban tudom, mint te!', end: 'Jó, ezt most te tudtad jobban. Egyszer.', tip: 'Ugorj rá a pókokra!' },
   3: { name: 'AZ ASSZONY', hp: 4, line: 'FŐZZ MAGADRA!', end: 'Na ugye, hogy tudsz te főzni!', tip: 'Szedd össze a pörkölt hozzávalóit, és kerüld a fakanalat!' },
+  4: { name: 'SZABOLCS, A SÓGOR', hp: 8, end: 'Jól van, sógor. Igyunk egyet!', tip: 'Lopd el a söreit! A fát ugord ki, a traktort ugord át!' },
+};
+const SAY = { // Szabolcs beszólásai
+  fa: ['Nyesze, hasított fa!', 'Ezzel gyújtsatok be!', 'Télire jó lesz!', 'Ez bükk ám, nem holmi nyárfa!', 'Kell még egy köbméter?', 'Jövőre te hasogatsz!'],
+  sor: ['Elloptad a söröm!', 'Az is az enyém volt!', 'Még hideg volt!!', 'Sógor, ezt nem felejtem el!', 'Azt vendégnek tartogattam!'],
+  bringa: ['Bicikli? Enyém erősebb >:)'],
+  roham: ['Félre, jön az ötvenes!', 'MTZ-50! Nem kér, csak megy!', 'Fék? Az minek?'],
 };
 function bossHit(W, b) {
-  b.hp--; b.ouch = 40; W.ev.push(['bossHit', b.x, b.y]);
+  b.hp--; b.ouch = 40; if (b.k === 4) say(b, 'sor'); W.ev.push(['bossHit', b.x, b.y]);
   if (b.hp <= 0) {
     b.a = 2; W.lock = null; W.ev.push(['bossWin', b.x, b.y]);
-    W.ents.forEach(e => { if (['num', 'spoon', 'food', 'spider'].includes(e.t)) e.rm = 1; });
+    W.ents.forEach(e => { if (['num', 'spoon', 'food', 'spider', 'fa', 'bike'].includes(e.t)) e.rm = 1; });
   } else if (b.k === 1) { newQuestion(W, b); W.ents.forEach(e => { if (e.t === 'num') e.rm = 1; }); }
 }
 function newQuestion(W, b) {
@@ -277,18 +285,52 @@ function newQuestion(W, b) {
 function lob(W, e, tx, gy, time) {
   e.vx = (tx - e.x) / time; e.vy = (gy - e.h - e.y - GRAV * .6 * time * time / 2) / time;
 }
-function stepBoss(W, b, p) {
+function say(b, k) { b.sn = b.sn || {}; const n = b.sn[k] || 0; b.sn = { ...b.sn, [k]: n + 1 }; b.say = SAY[k][n % SAY[k].length]; b.sayN = 110; }
+/* Végső boss. st: 0 = áll és fát dobál, 1 = túráztat, 2 = roham balra, 3 = visszatolat */
+function stepTractor(W, b, p, wasBottom) {
+  const hard = BOSS[4].hp - b.hp, L = W.lock[0], pc = p.x + p.w / 2, cx = b.x + 95, cy = b.gy - 115;
+  if (b.sayN > 0) b.sayN--;
+  if (b.age > 90) b.tm++;
+  const log = (tx, time, o) => { const e = makeEnt('fa', cx, cy, { a: 1, life: 300, jump: 0, ...o }); lob(W, e, tx - 21, b.gy, time); W.ents.push(e); };
+  if (b.st === 0) {
+    if (b.tm > 0 && b.tm % (80 - hard * 4) === 0) {
+      const n = b.n++;
+      log(pc, 58, {});
+      if (hard > 1) log(pc + (n % 2 ? 150 : -150), 66, {});
+      if (hard > 4) log(pc - 40, 44, { jump: 1 });
+      if (n % 2 === 0) say(b, 'fa');
+      W.ev.push(['throw', cx, cy]);
+    }
+    if (hard > 5 && b.tm % 130 === 65) for (const q of [-190, 0, 190]) W.ents.push(makeEnt('fa', Math.max(L + 10, Math.min(L + 690, pc + q - 21)), -20, { a: 1, life: 300, jump: 0, vy: 1 }));
+    if (b.tm > 330 - hard * 14) {
+      b.st = 1; b.tm = 0; W.ev.push(['rev', b.x, b.y]);
+      if (b.runs++ % 2 === 0) { say(b, 'bringa'); W.ents.push(makeEnt('bike', L + 8, b.gy, { a: 1, vx: 2.2, go: 2.2, trig: 99 })); } else say(b, 'roham');
+    }
+  } else if (b.st === 1) { if (b.tm > 60) { b.st = 2; b.tm = 0; W.ev.push(['rev', b.x, b.y]); } }
+  else if (b.st === 2) { b.x -= 6 + hard * .25; if (b.x < L + 14) { b.x = L + 14; b.st = 3; b.tm = 0; W.ev.push(['crash', b.x, b.gy]); } }
+  else if (b.tm > 25) { b.x += 4.5; if (b.x >= b.x0) { b.x = b.x0; b.st = 0; b.tm = 0; } }
+  if (b.age % 165 === 0 && !W.ents.some(e => e.t === 'food'))
+    W.ents.push(makeEnt('food', L + 40 + rnd(W) * 620, 0, { a: 1, kind: 'sor', life: 460 }));
+  for (const e of W.ents) if (e.t === 'bike' && !e.rm && hit(e, b, 6)) { e.rm = 1; W.ev.push(['stomp', e.x + 20, e.y, 'bike']); }
+  if (hit(p, b, 8)) {
+    if (p.vy > 0 && wasBottom <= b.y + 20) { p.vy = -10.5; p.hj = 0; p.y = b.y - p.h; W.ev.push(['honk', b.x + 88, b.y]); }
+    else hurt(W, 'traktor');
+  }
+}
+function stepBoss(W, b, p, wasBottom) {
   if (!b.a) {
     if (p.x > b.ax + 2 * TS) {
       b.a = 1; b.hp = BOSS[b.k].hp; b.n = 0; b.age = 0; W.lock = [b.ax, b.ax + VW];
       W.ents.forEach(e => { if (['bike', 'audi', 'bora'].includes(e.t)) e.rm = 1; }); // a forgalom kint marad
       if (b.k === 1) newQuestion(W, b);
+      if (b.k === 4) { b.st = b.tm = b.runs = 0; b.say = 'Sógor! Hol a söröm?!'; b.sayN = 90; W.ev.push(['rev', b.x, b.y]); }
       W.ev.push(['bossStart', b.x, b.y]);
     }
     return;
   }
-  if (b.a === 2) return;
+  if (b.a === 2) { if (b.k === 4 && b.x < W.w * TS + 300) b.x += 4.5; return; } // hazamegy a traktorral
   b.age++; if (b.ouch > 0) b.ouch--;
+  if (b.k === 4) return stepTractor(W, b, p, wasBottom);
   b.x = b.x0 + Math.sin(b.age / 50) * 34;
   b.y = b.y0 - Math.abs(Math.sin(b.age / 14)) * 10;
   if (b.age < 100) return;
@@ -322,14 +364,17 @@ function stepShot(W, e, p) {
   const b = W.ents.find(q => q.t === 'boss');
   if (!b || b.a !== 1 || --e.life < 0) { e.rm = 1; return; }
   if (e.t === 'food') {
-    if (e.y + e.h < b.gy) e.y += e.vy; else e.y = b.gy - e.h;
+    if (e.kind === 'sor') { e.vy = 2.6; moveY(W, e); }
+    else if (e.y + e.h < b.gy) e.y += e.vy; else e.y = b.gy - e.h;
     if (hit(p, e, 0)) { e.rm = 1; W.ev.push(['food', e.x, e.y]); bossHit(W, b); }
     return;
   }
   e.x += e.vx; e.y += e.vy;
-  if (e.t === 'num' || e.lob) e.vy += GRAV * .6;
+  if (e.t === 'num' || e.t === 'fa' || e.lob) e.vy += GRAV * .6;
   if (e.y + e.h >= b.gy) {
-    if (e.t === 'spoon') { e.rm = 1; W.ev.push(['tick', e.x, b.gy]); return; }
+    if (e.t === 'fa' && e.jump-- > 0) { e.y = b.gy - e.h; e.vy = -6; return; }
+    if (e.t === 'fa') W.ev.push(['wood', e.x + 21, b.gy]);
+    if (e.t === 'spoon' || e.t === 'fa') { e.rm = 1; W.ev.push(['tick', e.x, b.gy]); return; }
     e.y = b.gy - e.h; e.vy = -Math.abs(e.vy) * .62; if (e.vy > -2.5) e.vy = -2.5;
     e.vx *= .85;
   }
@@ -338,6 +383,7 @@ function stepShot(W, e, p) {
     e.rm = 1;
     if (e.ok) { W.ev.push(['good', e.x, e.y]); bossHit(W, b); }
     else if (e.t === 'spoon') hurt(W, 'fakanal');
+    else if (e.t === 'fa') hurt(W, 'fa');
     else hurt(W, 'matek', e.sym ? null : `${b.q.s} = ${b.q.ans}, nem ${e.txt}.`);
   }
 }
