@@ -350,10 +350,13 @@ function stepBoss(W, b, p, wasBottom) {
     W.ev.push(['spider', x, 40]);
   }
   if (b.k === 3) {
-    if (b.age % (66 - hard * 6) === 0) {
-      const n = b.n++, e = makeEnt('spoon', sx - 20, sy + 20, { a: 1, life: 240, lob: n % 3 === 2 });
-      if (e.lob) lob(W, e, pc, b.gy, 58);
-      else { const dx = pc - e.x, dy = p.y + 26 - e.y, d = Math.hypot(dx, dy) || 1, v = 6 + hard * .4; e.vx = dx / d * v; e.vy = dy / d * v; }
+    if (b.age % (105 - hard * 5) === 0) { // háromból csak egy megy Gyurira, a többi messzebb esik le
+      const n = b.n++, e = makeEnt('spoon', sx - 20, sy + 20, { a: 1, life: 320, lob: n % 3 !== 2 });
+      if (e.lob) {
+        const lo = W.lock[0] + 40, hi = sx - 60; let x = lo + rnd(W) * (hi - lo);
+        if (Math.abs(x - pc) < 170) { x = x < pc ? pc - 170 : pc + 170; if (x < lo) x = pc + 170; if (x > hi) x = pc - 170; }
+        lob(W, e, x, b.gy, 80);
+      } else { const dx = pc - e.x, dy = p.y + 26 - e.y, d = Math.hypot(dx, dy) || 1, v = 4.2 + hard * .2; e.vx = dx / d * v; e.vy = dy / d * v; }
       W.ents.push(e); W.ev.push(['throw', sx, sy]);
     }
     if (b.age % 150 === 0 && !W.ents.some(e => e.t === 'food'))
