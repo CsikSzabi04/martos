@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Gyuri RageGame – Magyar Kiadás</title>
+<meta name="description" content="Idegtépő magyar platformer. Nincs benne csapda. Becsszó.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gyuri RageGame">
+<meta name="theme-color" content="#0b0f2a">
+<link rel="apple-touch-icon" href="assets/ikon.png">
+<link rel="icon" href="assets/fej.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" aria-label="Játéktér"></canvas>
+  <div id="top">
+    <button id="bRe" title="Újra">↻ Újra</button>
+    <button id="bMenu" title="Menü (Esc) – a játék megáll, onnan folytathatod">☰ Menü</button>
+    <button id="bSnd" title="Hang (M)">🔊 Hang</button>
+  </div>
+  <section id="menu" class="scr">
+    <img src="assets/fej.png" alt="" class="hero">
+    <h1>GYURI <span>RAGEGAME</span></h1>
+    <p class="sub">Magyar Kiadás · 10 pálya · 0 csapda*</p>
+    <button id="bCont" class="big" hidden>▸ Folytatom, ahol abbahagytam</button>
+    <p class="help" id="cInfo" hidden></p>
+    <button id="bStart" class="big">Felkészültem a szívásra</button>
+    <div id="lv"></div>
+    <p class="help kb"><kbd>←</kbd> <kbd>→</kbd> vagy <kbd>A</kbd> <kbd>D</kbd> mozgás · <kbd>Szóköz</kbd> / <kbd>↑</kbd> ugrás · <kbd>R</kbd> újra · <kbd>M</kbd> hang</p>
+    <p class="help tc">Bal hüvelykujj: mozgás · Jobb hüvelykujj: ugrás (nyomd hosszan, magasabbra ugrik)</p>
+    <p class="help" id="stat"></p>
+    <p class="help tiny">*nem igaz</p>
+  </section>
+  <section id="dead" class="scr" hidden>
+    <h2 id="dMsg"></h2>
+    <p id="dSub"></p>
+    <button id="bAgain" class="big">Újra (R)</button>
+    <p class="help" id="dLife"></p>
+  </section>
+  <section id="win" class="scr" hidden>
+    <h2 id="wMsg"></h2>
+    <p id="wSub"></p>
+    <button id="bNext" class="big"></button>
+  </section>
+  <div id="touch">
+    <div id="pad"><button data-k="l" aria-label="Balra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4 5 12l12 8z"/></svg></button><button data-k="r" aria-label="Jobbra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg></button></div>
+    <button data-k="j" aria-label="Ugrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 13h5v8h8v-8h5z"/></svg></button>
+  </div>
+</div>
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

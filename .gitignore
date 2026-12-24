@@ -1,0 +1,5 @@
+node_modules/
+.vercel/
+# eredeti nyersanyagok (a játék az assets/ mappából dolgozik)
+/recording-*.mp3
+/*.png
